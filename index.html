@@ -8,6 +8,46 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        @keyframes waterFlow {
+            0% { stroke-dashoffset: 20; }
+            100% { stroke-dashoffset: 0; }
+        }
+        @keyframes pulseSoft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .75; transform: scale(1.03); }
+        }
+        .flow-active .pipe-water {
+            stroke-dasharray: 8 6;
+            animation: waterFlow 0.8s linear infinite;
+        }
+        .flow-active .flow-indicator {
+            animation: pulseSoft 1.4s ease-in-out infinite;
+        }
+        .flow-active .drop {
+            animation: dropFall 1s ease-in infinite;
+        }
+        .flow-active .drop.d2 { animation-delay: .35s; }
+        .flow-active .drop.d3 { animation-delay: .7s; }
+        @keyframes dropFall {
+            0% { transform: translateY(0); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(10px); opacity: 0; }
+        }
+        .water-unit .pipe-water { stroke: #cbd5e1; }
+        .water-unit[data-status="idle"] .pipe-water {
+            stroke-dasharray: 2 8;
+            opacity: .45;
+        }
+        .water-unit .tank-water { fill: #cbd5e1; opacity: .55; }
+        .water-unit[data-status="flowing"] .pipe-water { stroke: #3b82f6; }
+        .water-unit[data-status="flowing"] .tank-water { fill: #93c5fd; opacity: .9; }
+        .water-unit[data-status="done"] .pipe-water { stroke: #22c55e; }
+        .water-unit[data-status="done"] .tank-water { fill: #86efac; opacity: .9; }
+        .water-unit[data-status="idle"] .drop,
+        .water-unit[data-status="done"] .drop { display: none; }
+        .water-unit[data-status="flowing"] .flow-indicator { fill: #3b82f6; }
+        .water-unit[data-status="done"] .flow-indicator { fill: #22c55e; }
+        .water-unit[data-status="idle"] .flow-indicator { fill: #94a3b8; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
@@ -21,10 +61,11 @@
             </a>
             
             <div class="flex items-center gap-6">
-                <nav class="hidden md:flex items-center gap-8 font-medium text-sm text-slate-600">
+                <nav class="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-8 font-medium text-sm text-slate-600">
                     <a href="#about" data-i18n="navAbout" class="hover:text-blue-600 transition">Tentang</a>
                     <a href="#portfolio" data-i18n="navPortfolio" class="hover:text-blue-600 transition">Portofolio</a>
                     <a href="#webapp" data-i18n="navWebapp" class="hover:text-blue-600 transition">Web App</a>
+                    <a href="#distribution" data-i18n="navDistribution" class="hover:text-blue-600 transition">Penyaluran Air</a>
                     <a href="#game" data-i18n="navGame" class="hover:text-blue-600 transition">Mini Game</a>
                     <a href="#contact" data-i18n="navContact" class="hover:text-blue-600 transition">Kontak</a>
                 </nav>
@@ -214,6 +255,63 @@
         </div>
     </section>
 
+    <!-- Water Distribution Section -->
+    <section id="distribution" class="py-24 max-w-6xl mx-auto px-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
+            <div class="max-w-2xl space-y-3">
+                <span data-i18n="waterSub" class="text-blue-600 font-bold text-xs uppercase tracking-widest">Manajemen Unit</span>
+                <h2 data-i18n="waterTitle" class="text-3xl sm:text-4xl font-extrabold text-slate-900">Penyaluran Bak Air ke Konsumen</h2>
+                <p data-i18n="waterDesc" class="text-slate-600 text-sm">Pantau dan kelola status penyaluran air dari bak ke konsumen. Gunakan filter status atau cari berdasarkan kode bak.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center shrink-0">
+                <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+                    <p id="waterTotal" class="text-2xl font-extrabold text-slate-900">0</p>
+                    <p data-i18n="waterTotal" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Unit</p>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3 shadow-sm">
+                    <p id="waterFlowing" class="text-2xl font-extrabold text-blue-600">0</p>
+                    <p data-i18n="waterFlowing" class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Sedang Mengalir</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-100 rounded-2xl px-4 py-3 shadow-sm">
+                    <p id="waterDone" class="text-2xl font-extrabold text-emerald-600">0</p>
+                    <p data-i18n="waterDone" class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Selesai</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-8">
+            <div class="flex flex-col lg:flex-row gap-4 lg:items-center">
+                <div id="waterFilterContainer" class="flex flex-wrap gap-2">
+                    <button type="button" onclick="setWaterFilter('all', event)" data-water-filter="all" data-i18n="waterFilterAll" class="water-filter-btn px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition">Semua</button>
+                    <button type="button" onclick="setWaterFilter('idle', event)" data-water-filter="idle" data-i18n="waterFilterIdle" class="water-filter-btn px-4 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-slate-400 transition">Belum Aktif</button>
+                    <button type="button" onclick="setWaterFilter('flowing', event)" data-water-filter="flowing" data-i18n="waterFilterFlowing" class="water-filter-btn px-4 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-slate-400 transition">Mengalir</button>
+                    <button type="button" onclick="setWaterFilter('done', event)" data-water-filter="done" data-i18n="waterFilterDone" class="water-filter-btn px-4 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-slate-400 transition">Selesai</button>
+                </div>
+                <div class="hidden lg:block flex-1"></div>
+                <input id="waterSearch" type="search" oninput="renderWaterUnits()" data-i18n-placeholder="waterSearchPlaceholder" placeholder="Cari kode bak atau konsumen..." class="w-full lg:w-80 px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-600">
+            </div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm mb-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <h3 data-i18n="waterAddTitle" class="font-bold">Tambah Unit Bak Air</h3>
+                <p id="waterFormMessage" class="text-xs text-slate-400 min-h-[1rem]"></p>
+            </div>
+            <form onsubmit="addWaterUnit(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <input id="waterCodeInput" type="text" maxlength="20" data-i18n-placeholder="waterCodePlaceholder" placeholder="Kode bak (otomatis)" class="px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500">
+                <input id="waterConsumerInput" type="text" maxlength="60" data-i18n-placeholder="waterConsumerPlaceholder" placeholder="Nama konsumen" class="px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500">
+                <input id="waterCapacityInput" type="number" min="0" data-i18n-placeholder="waterCapacityPlaceholder" placeholder="Kapasitas (liter, opsional)" class="px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500">
+                <button type="submit" data-i18n="waterBtnAdd" class="px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-blue-600/30">Tambah Unit</button>
+            </form>
+        </div>
+
+        <div id="waterGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+        <div id="waterEmpty" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
+            <div class="text-4xl mb-3">💧</div>
+            <p data-i18n="waterEmpty" class="text-sm text-slate-500">Tidak ada unit yang cocok dengan filter.</p>
+        </div>
+    </section>
+
     <!-- Mini Game Section -->
     <section id="game" class="py-24 max-w-6xl mx-auto px-6">
         <div class="text-center max-w-2xl mx-auto mb-16 space-y-3">
@@ -272,6 +370,7 @@
                 navAbout: "Tentang",
                 navPortfolio: "Portofolio",
                 navWebapp: "Web App",
+                navDistribution: "Penyaluran Air",
                 navGame: "Mini Game",
                 navContact: "Kontak",
                 heroBadge: "Multimedia & Software Developer • Sambas",
@@ -303,6 +402,38 @@
                 taskPlaceholder: "Tambah tugas baru (contoh: Render video 3D...)",
                 sampleTask: "Finalisasi Brand Guideline Bidar Race",
                 statusDone: "Selesai",
+                waterSub: "Manajemen Unit",
+                waterTitle: "Penyaluran Bak Air ke Konsumen",
+                waterDesc: "Pantau dan kelola status penyaluran air dari bak ke konsumen. Gunakan filter status atau cari berdasarkan kode bak.",
+                waterTotal: "Total Unit",
+                waterFlowing: "Sedang Mengalir",
+                waterDone: "Selesai",
+                waterFilterAll: "Semua",
+                waterFilterIdle: "Belum Aktif",
+                waterFilterFlowing: "Mengalir",
+                waterFilterDone: "Selesai",
+                waterSearchPlaceholder: "Cari kode bak atau konsumen...",
+                waterAddTitle: "Tambah Unit Bak Air",
+                waterCodePlaceholder: "Kode bak (otomatis)",
+                waterConsumerPlaceholder: "Nama konsumen",
+                waterCapacityPlaceholder: "Kapasitas (liter, opsional)",
+                waterBtnAdd: "Tambah Unit",
+                waterEmpty: "Tidak ada unit yang cocok dengan filter.",
+                waterStatusIdle: "Belum Aktif",
+                waterStatusFlowing: "Sedang Mengalir",
+                waterStatusDone: "Selesai",
+                waterBtnIdle: "Belum",
+                waterBtnFlow: "Alirkan",
+                waterBtnDone: "Selesaikan",
+                waterBtnDelete: "Hapus",
+                waterCapacityLabel: "Kapasitas",
+                waterFlowTo: "Aliran ke konsumen",
+                waterInvalidCode: "Kode bak tidak valid atau sudah digunakan.",
+                waterInvalidConsumer: "Nama konsumen wajib diisi.",
+                waterConfirmDelete: "Hapus unit ini?",
+                waterAdded: "Unit berhasil ditambahkan.",
+                waterDeleted: "Unit dihapus.",
+                waterStatusUpdated: "Status penyaluran diperbarui.",
                 gameSub: "Arcade Mini Game",
                 gameTitle: "Pixel Catcher Challenge",
                 gameDesc: "Uji refleks tangan Anda! Klik target sebanyak mungkin dalam waktu 15 detik.",
@@ -318,6 +449,7 @@
                 navAbout: "About",
                 navPortfolio: "Portfolio",
                 navWebapp: "Web App",
+                navDistribution: "Water Distribution",
                 navGame: "Mini Game",
                 navContact: "Contact",
                 heroBadge: "Multimedia & Software Developer • Sambas",
@@ -349,6 +481,38 @@
                 taskPlaceholder: "Add new task (e.g., Render 3D video...)",
                 sampleTask: "Finalize Bidar Race Brand Guideline",
                 statusDone: "Completed",
+                waterSub: "Unit Management",
+                waterTitle: "Water Tank Distribution to Consumers",
+                waterDesc: "Monitor and manage water distribution status from tanks to consumers. Filter by status or search by tank code.",
+                waterTotal: "Total Units",
+                waterFlowing: "Flowing",
+                waterDone: "Completed",
+                waterFilterAll: "All",
+                waterFilterIdle: "Inactive",
+                waterFilterFlowing: "Flowing",
+                waterFilterDone: "Completed",
+                waterSearchPlaceholder: "Search tank code or consumer...",
+                waterAddTitle: "Add Water Tank Unit",
+                waterCodePlaceholder: "Tank code (auto)",
+                waterConsumerPlaceholder: "Consumer name",
+                waterCapacityPlaceholder: "Capacity (liters, optional)",
+                waterBtnAdd: "Add Unit",
+                waterEmpty: "No units match the current filter.",
+                waterStatusIdle: "Inactive",
+                waterStatusFlowing: "Flowing",
+                waterStatusDone: "Completed",
+                waterBtnIdle: "Inactive",
+                waterBtnFlow: "Start Flow",
+                waterBtnDone: "Complete",
+                waterBtnDelete: "Delete",
+                waterCapacityLabel: "Capacity",
+                waterFlowTo: "Flow to consumer",
+                waterInvalidCode: "Tank code is invalid or already in use.",
+                waterInvalidConsumer: "Consumer name is required.",
+                waterConfirmDelete: "Delete this unit?",
+                waterAdded: "Unit added successfully.",
+                waterDeleted: "Unit deleted.",
+                waterStatusUpdated: "Distribution status updated.",
                 gameSub: "Arcade Mini Game",
                 gameTitle: "Pixel Catcher Challenge",
                 gameDesc: "Test your reflex speed! Click the target as many times as possible within 15 seconds.",
@@ -375,10 +539,19 @@
                 }
             });
 
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+                const key = element.getAttribute('data-i18n-placeholder');
+                if (translations[currentLang][key]) {
+                    element.placeholder = translations[currentLang][key];
+                }
+            });
+
             const taskInput = document.getElementById('taskInput');
             if (taskInput) {
                 taskInput.placeholder = translations[currentLang].taskPlaceholder;
             }
+
+            renderWaterUnits();
         }
 
         function filterProject(category, evt) {
@@ -402,6 +575,252 @@
                     card.style.display = 'none';
                 }
             });
+        }
+
+        const WATER_STORAGE_KEY = 'hanapiWaterUnitsV1';
+        let waterFilter = 'all';
+        let waterUnits = loadWaterUnits();
+
+        function getDefaultWaterUnits() {
+            return [
+                { code: 'BAK-001', consumer: 'Keluarga Ahmad', capacity: 1200, status: 'done' },
+                { code: 'BAK-002', consumer: 'Toko Sinar Jaya', capacity: 800, status: 'flowing' },
+                { code: 'BAK-003', consumer: 'Keluarga Dewi', capacity: 1000, status: 'idle' },
+                { code: 'BAK-004', consumer: 'Warung Kopi Borneo', capacity: 600, status: 'idle' }
+            ];
+        }
+
+        function loadWaterUnits() {
+            try {
+                const stored = localStorage.getItem(WATER_STORAGE_KEY);
+                if (stored !== null) {
+                    const parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed)) {
+                        return parsed
+                            .filter(unit => unit && unit.code && unit.consumer)
+                            .map(unit => ({
+                                code: String(unit.code).toUpperCase(),
+                                consumer: String(unit.consumer),
+                                capacity: Math.max(0, Number(unit.capacity) || 0),
+                                status: ['idle', 'flowing', 'done'].includes(unit.status) ? unit.status : 'idle'
+                            }));
+                    }
+                }
+            } catch (error) {
+                console.warn('Gagal memuat data unit bak air:', error);
+            }
+            return getDefaultWaterUnits();
+        }
+
+        function saveWaterUnits() {
+            try {
+                localStorage.setItem(WATER_STORAGE_KEY, JSON.stringify(waterUnits));
+            } catch (error) {
+                console.warn('Gagal menyimpan data unit bak air:', error);
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[character]));
+        }
+
+        function waterStatusLabel(status) {
+            const keys = {
+                idle: 'waterStatusIdle',
+                flowing: 'waterStatusFlowing',
+                done: 'waterStatusDone'
+            };
+            return translations[currentLang][keys[status]] || status;
+        }
+
+        function renderWaterUnits() {
+            const grid = document.getElementById('waterGrid');
+            if (!grid) return;
+
+            const searchInput = document.getElementById('waterSearch');
+            const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+            const filteredUnits = waterUnits.filter(unit => {
+                const statusMatches = waterFilter === 'all' || unit.status === waterFilter;
+                const queryMatches = !query ||
+                    unit.code.toLowerCase().includes(query) ||
+                    unit.consumer.toLowerCase().includes(query);
+                return statusMatches && queryMatches;
+            });
+
+            document.getElementById('waterTotal').innerText = waterUnits.length;
+            document.getElementById('waterFlowing').innerText = waterUnits.filter(unit => unit.status === 'flowing').length;
+            document.getElementById('waterDone').innerText = waterUnits.filter(unit => unit.status === 'done').length;
+
+            const emptyState = document.getElementById('waterEmpty');
+            if (filteredUnits.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filteredUnits.map(renderWaterUnit).join('');
+        }
+
+        function renderWaterUnit(unit) {
+            const statusClasses = {
+                idle: 'bg-slate-100 text-slate-600 border-slate-200',
+                flowing: 'bg-blue-50 text-blue-700 border-blue-100',
+                done: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+            const animationClasses = {
+                idle: 'bg-slate-50',
+                flowing: 'flow-active bg-blue-50/60',
+                done: 'bg-emerald-50/60'
+            };
+            const activeButtonClasses = {
+                idle: 'bg-slate-700 text-white border-slate-700',
+                flowing: 'bg-blue-600 text-white border-blue-600',
+                done: 'bg-emerald-600 text-white border-emerald-600'
+            };
+            const inactiveButtonClasses = 'bg-white text-slate-600 border-slate-200 hover:border-slate-400';
+            const capacity = unit.capacity
+                ? `${Number(unit.capacity).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US')} L`
+                : '-';
+
+            return `
+                <article class="water-unit bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition" data-status="${unit.status}">
+                    <div class="relative p-4 border-b border-slate-100 ${animationClasses[unit.status]}">
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <span class="font-mono text-xs font-extrabold tracking-wider text-slate-700 bg-white/80 border border-slate-200 px-2.5 py-1 rounded-lg">${escapeHtml(unit.code)}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider border px-2.5 py-1 rounded-full ${statusClasses[unit.status]}">${waterStatusLabel(unit.status)}</span>
+                        </div>
+                        ${renderWaterIcon()}
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 text-center mt-1">${translations[currentLang].waterFlowTo}</p>
+                    </div>
+                    <div class="p-5 space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">${escapeHtml(unit.consumer)}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">${translations[currentLang].waterCapacityLabel}: ${capacity}</p>
+                            </div>
+                            <button type="button" data-water-code="${escapeHtml(unit.code)}" onclick="deleteWaterUnit(this.dataset.waterCode)" class="text-[11px] font-semibold text-rose-500 hover:underline">${translations[currentLang].waterBtnDelete}</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-water-code="${escapeHtml(unit.code)}" onclick="setWaterStatus(this.dataset.waterCode, 'idle')" class="px-2 py-2 rounded-lg text-[11px] font-bold border transition ${unit.status === 'idle' ? activeButtonClasses.idle : inactiveButtonClasses}">${translations[currentLang].waterBtnIdle}</button>
+                            <button type="button" data-water-code="${escapeHtml(unit.code)}" onclick="setWaterStatus(this.dataset.waterCode, 'flowing')" class="px-2 py-2 rounded-lg text-[11px] font-bold border transition ${unit.status === 'flowing' ? activeButtonClasses.flowing : inactiveButtonClasses}">${translations[currentLang].waterBtnFlow}</button>
+                            <button type="button" data-water-code="${escapeHtml(unit.code)}" onclick="setWaterStatus(this.dataset.waterCode, 'done')" class="px-2 py-2 rounded-lg text-[11px] font-bold border transition ${unit.status === 'done' ? activeButtonClasses.done : inactiveButtonClasses}">${translations[currentLang].waterBtnDone}</button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderWaterIcon() {
+            return `
+                <svg viewBox="0 0 320 132" class="w-full h-32" aria-hidden="true">
+                    <line x1="14" y1="112" x2="306" y2="112" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round"/>
+                    <rect x="18" y="28" width="76" height="84" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+                    <path class="tank-water" d="M22 76 Q38 68 56 76 T90 76 V98 Q82 106 56 106 Q30 106 22 98 Z"/>
+                    <text x="56" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" font-weight="700" fill="#64748b">BAK AIR</text>
+                    <path d="M94 70 H226" stroke="#cbd5e1" stroke-width="12" stroke-linecap="round" fill="none"/>
+                    <path class="pipe-water" d="M94 70 H226" stroke-width="7" stroke-linecap="round" fill="none"/>
+                    <circle class="drop d1" cx="126" cy="70" r="3.5" fill="#60a5fa"/>
+                    <circle class="drop d2" cx="162" cy="70" r="3.5" fill="#60a5fa"/>
+                    <circle class="drop d3" cx="198" cy="70" r="3.5" fill="#60a5fa"/>
+                    <path d="M232 112 V70 L270 44 L308 70 V112 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+                    <rect x="258" y="82" width="22" height="30" rx="3" fill="#cbd5e1"/>
+                    <circle class="flow-indicator" cx="291" cy="58" r="4"/>
+                </svg>
+            `;
+        }
+
+        function setWaterFilter(status, event) {
+            waterFilter = status;
+            document.querySelectorAll('.water-filter-btn').forEach(button => {
+                const isActive = button.getAttribute('data-water-filter') === status;
+                button.classList.toggle('bg-blue-600', isActive);
+                button.classList.toggle('text-white', isActive);
+                button.classList.toggle('shadow-sm', isActive);
+                button.classList.toggle('bg-white', !isActive);
+                button.classList.toggle('border', !isActive);
+                button.classList.toggle('border-slate-200', !isActive);
+                button.classList.toggle('text-slate-600', !isActive);
+                button.classList.toggle('font-bold', isActive);
+                button.classList.toggle('font-semibold', !isActive);
+            });
+            renderWaterUnits();
+        }
+
+        function setWaterStatus(code, status) {
+            const unit = waterUnits.find(item => item.code === code);
+            if (!unit) return;
+            unit.status = status;
+            saveWaterUnits();
+            renderWaterUnits();
+            setWaterFormMessage('waterStatusUpdated', 'text-emerald-300');
+        }
+
+        function addWaterUnit(event) {
+            event.preventDefault();
+            const consumerInput = document.getElementById('waterConsumerInput');
+            const codeInput = document.getElementById('waterCodeInput');
+            const capacityInput = document.getElementById('waterCapacityInput');
+            const consumer = consumerInput.value.trim();
+
+            if (!consumer) {
+                setWaterFormMessage('waterInvalidConsumer', 'text-rose-300');
+                consumerInput.focus();
+                return;
+            }
+
+            let code = codeInput.value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            if (!code) code = nextWaterCode();
+
+            if (waterUnits.some(unit => unit.code === code)) {
+                setWaterFormMessage('waterInvalidCode', 'text-rose-300');
+                codeInput.focus();
+                return;
+            }
+
+            waterUnits.unshift({
+                code,
+                consumer,
+                capacity: Math.max(0, Number(capacityInput.value) || 0),
+                status: 'idle'
+            });
+            saveWaterUnits();
+            renderWaterUnits();
+
+            codeInput.value = '';
+            consumerInput.value = '';
+            capacityInput.value = '';
+            setWaterFormMessage('waterAdded', 'text-emerald-300');
+        }
+
+        function nextWaterCode() {
+            const highestNumber = waterUnits.reduce((highest, unit) => {
+                const match = /^BAK-(\d+)$/.exec(unit.code);
+                return match ? Math.max(highest, Number(match[1])) : highest;
+            }, 0);
+            return `BAK-${String(highestNumber + 1).padStart(3, '0')}`;
+        }
+
+        function deleteWaterUnit(code) {
+            if (!window.confirm(translations[currentLang].waterConfirmDelete)) return;
+            waterUnits = waterUnits.filter(unit => unit.code !== code);
+            saveWaterUnits();
+            renderWaterUnits();
+            setWaterFormMessage('waterDeleted', 'text-emerald-300');
+        }
+
+        function setWaterFormMessage(key, colorClass) {
+            const message = document.getElementById('waterFormMessage');
+            if (!message) return;
+            message.innerText = translations[currentLang][key] || '';
+            message.className = `text-xs min-h-[1rem] ${colorClass || 'text-slate-400'}`;
         }
 
         function addTask() {
@@ -466,6 +885,8 @@
                 : `Time's up! Your final score: ${score}`;
             document.getElementById('gameMessage').innerText = msg;
         }
+
+        renderWaterUnits();
     </script>
 </body>
 </html>
